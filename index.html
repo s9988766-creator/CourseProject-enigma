@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="恩尼格瑪機：瀏覽器版的 Enigma I 加解密模擬器與純密文破解（課程作業）。">
+<link rel="icon" type="image/png" href="https://s9988766-creator.github.io/img/avatar.png">
+<title>Enigma Machine | Bo-Wei Lai</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* Same retro beige computer-lab look as the personal site and the combinatorial calculator. */
+:root {
+  --bg:#ebe4d8; --bg-grid:rgba(75,79,134,.06); --panel:#f6f1e8; --panel-2:#efe7da; --line:#d8ccb8;
+  --fg:#33324d; --fg-dim:#67647c; --accent:#d2602a; --accent2:#4b4f86; --mint:#3c7a4c;
+  --accent-soft:rgba(210,96,42,.12); --err:#b3361f;
+  --glow:0 0 0 1px rgba(210,96,42,.45),0 6px 16px rgba(51,50,77,.1);
+  --font-pixel:"Silkscreen","JetBrains Mono",ui-monospace,monospace;
+  --font-body:"Inter","Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme: light;
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background-color:var(--bg);
+  background-image:linear-gradient(var(--bg-grid) 1px,transparent 1px),linear-gradient(90deg,var(--bg-grid) 1px,transparent 1px);
+  background-size:28px 28px; color:var(--fg); font-family:var(--font-body); font-size:1rem; line-height:1.65; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; text-underline-offset:3px; }
+:focus-visible { outline:2px solid var(--accent2); outline-offset:2px; border-radius:4px; }
+.masthead { position:sticky; top:0; z-index:5; background:color-mix(in srgb,var(--panel) 88%,transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+.nav { max-width:1000px; margin:0 auto; padding:.7rem 16px; display:flex; gap:.25rem; flex-wrap:wrap; justify-content:flex-end; }
+.nav a { font-family:var(--font-mono); font-size:.8125rem; color:var(--fg-dim); padding:.3rem .6rem; border-radius:6px; }
+.nav a:hover { color:var(--fg); background:var(--panel-2); text-decoration:none; }
+.page { max-width:1000px; margin:0 auto; padding:2rem 16px 4rem; display:grid; grid-template-columns:minmax(0,1fr); gap:2.2rem; }
+h1 { margin:.2rem 0 .4rem; font-family:var(--font-pixel); font-weight:700; font-size:1.6rem; line-height:1.25; color:var(--accent); }
+.lede { max-width:65ch; margin:0; color:var(--fg-dim); }
+.lede strong { color:var(--fg); font-weight:600; }
+section { scroll-margin-top:4rem; min-width:0; }
+.sec-label { display:flex; align-items:center; gap:.75rem; margin:0 0 1rem; font-family:var(--font-pixel); font-size:1.05rem; font-weight:400; letter-spacing:.06em; color:var(--accent2); }
+.sec-label::before { content:"//"; color:var(--accent); }
+.sec-label::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,var(--line),transparent); }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:1.1rem 1.2rem; min-width:0; }
+.row { display:flex; flex-wrap:wrap; gap:.8rem; align-items:flex-end; margin-bottom:.8rem; }
+label, fieldset { display:flex; flex-direction:column; gap:.2rem; font-family:var(--font-mono); font-size:.74rem; color:var(--accent2); min-width:0; }
+fieldset { flex-direction:row; flex-wrap:wrap; gap:.6rem; border:0; padding:0; margin:0; }
+fieldset legend { padding:0; margin-bottom:.2rem; }
+fieldset label { flex-direction:row; align-items:center; gap:.25rem; color:var(--fg); font-size:.85rem; padding-block:.35rem; }
+input, select, textarea { padding:.4rem .6rem; font:500 .95rem var(--font-mono); color:var(--fg); background:var(--bg); border:1px solid var(--line); border-radius:8px; }
+input[type=checkbox] { accent-color:var(--accent); }
+input.short { width:84px; text-transform:uppercase; }
+input.wide { width:280px; max-width:100%; text-transform:uppercase; }
+input.num { width:90px; }
+textarea { width:100%; min-height:6.5rem; resize:vertical; word-break:break-all; }
+textarea[readonly] { background:var(--panel-2); }
+button { font-family:var(--font-mono); font-size:.8rem; padding:.45rem .9rem; border-radius:8px; cursor:pointer; background:var(--accent); color:#fff; border:1px solid var(--accent); }
+button.alt { background:transparent; color:var(--accent); border-color:var(--line); }
+button:hover { box-shadow:var(--glow); }
+button:disabled { opacity:.5; cursor:default; box-shadow:none; }
+.err { min-height:1.3em; font-size:.85rem; color:var(--err); }
+.windows { display:flex; gap:.4rem; align-items:center; font-family:var(--font-mono); font-size:.74rem; color:var(--fg-dim); flex-wrap:wrap; }
+.windows b { font-family:var(--font-pixel); font-weight:400; font-size:1.3rem; color:var(--accent); background:var(--bg); border:1px solid var(--line); border-radius:8px; width:2.4rem; text-align:center; }
+.path { display:flex; flex-wrap:wrap; gap:.35rem; margin:.4rem 0 0; padding:0; list-style:none; }
+.path li { display:grid; justify-items:center; min-width:3.6rem; padding:.3rem .4rem; border:1px solid var(--line); border-radius:8px; background:var(--panel-2); }
+.path b { font-family:var(--font-mono); font-size:1.1rem; color:var(--fg); }
+.path span { font-size:.68rem; color:var(--fg-dim); }
+.path li:first-child, .path li:last-child { background:var(--accent-soft); border-color:var(--accent); }
+progress { width:100%; height:.7rem; accent-color:var(--accent); }
+.status { font-family:var(--font-mono); font-size:.8rem; color:var(--fg-dim); min-height:1.4em; word-break:break-word; }
+.result { border:1px solid var(--mint); border-radius:10px; padding:.7rem .9rem; margin:.6rem 0; font-size:.9rem; }
+.result b { font-family:var(--font-mono); }
+.note { margin:.7rem 0 0; font-size:.82rem; color:var(--fg-dim); max-width:75ch; }
+[hidden] { display:none !important; }
+footer { border-top:1px solid var(--line); padding-top:1.2rem; font-family:var(--font-mono); font-size:.75rem; color:var(--fg-dim); display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <nav class="nav" aria-label="Sections"><a href="#s1">加解密</a><a href="#s2">破解</a><a href="https://github.com/s9988766-creator/CourseProject-enigma" target="_blank" rel="noopener">code</a></nav>
+</header>
+
+<div class="page">
+  <div>
+    <h1>Enigma Machine</h1>
+    <p class="lede">機器學習演算法與應用-課程作業<strong>[恩尼格瑪機]</strong>。設定轉子與插線板即可加解密；也可以只給密文，讓程式用英文統計特徵找回設定。全部在你的瀏覽器裡計算。</p>
+  </div>
+
+  <section id="s1">
+    <h2 class="sec-label">encipher / decipher</h2>
+    <div class="card">
+      <div class="row">
+        <label>左轉子<select id="rl"></select></label>
+        <label>中轉子<select id="rm"></select></label>
+        <label>右轉子<select id="rr"></select></label>
+        <label>反射器<select id="ref"></select></label>
+        <label>Ring 設定<input id="rings" class="short" maxlength="3" value="AAA" spellcheck="false"></label>
+        <label>起始位置<input id="pos" class="short" maxlength="3" value="XYZ" spellcheck="false"></label>
+      </div>
+      <div class="row"><label>插線板（字母對用空格分開）<input id="plug" class="wide" value="AT BS DE FG HI" spellcheck="false"></label></div>
+      <div class="err" id="err1" role="alert"></div>
+      <label>輸入（即打即算）<textarea id="in" spellcheck="false"></textarea></label>
+      <label>輸出<textarea id="out" readonly></textarea></label>
+      <div class="row" style="margin-top:.6rem">
+        <button id="swap">輸出 → 輸入（解密）</button>
+        <button id="tocrack" class="alt">把密文送去破解 ↓</button>
+        <div class="windows">轉子視窗 <b id="w0">A</b><b id="w1">A</b><b id="w2">A</b></div>
+      </div>
+      <div class="note">最後一個字母的訊號路徑：</div>
+      <ol class="path" id="path"></ol>
+      <p class="note">Enigma 是對稱的：用同一組設定輸入密文，就會得到明文。非英文字母會原樣保留，且不會讓轉子前進。</p>
+    </div>
+  </section>
+
+  <section id="s2">
+    <h2 class="sec-label">ciphertext-only attack</h2>
+    <div class="card">
+      <label>密文（至少 50 個字母，建議 500 以上）<textarea id="ct" spellcheck="false" placeholder="貼上密文，或按「產生範例密文」"></textarea></label>
+      <div class="err" id="short" role="status"></div>
+      <div class="row">
+        <fieldset id="pool"><legend>轉子池（至少 3 顆）</legend></fieldset>
+        <label>反射器（已知）<select id="cref"></select></label>
+        <label>Ring（已知）<input id="crings" class="short" maxlength="3" value="AAA" spellcheck="false"></label>
+      </div>
+      <div class="row">
+        <label>Phase 1 評分<select id="metric"><option value="ioc">IoC（改良版）</option><option value="quad">quadgram（作業原版）</option></select></label>
+        <label>Phase 1 保留前 N<input id="topn" class="num" type="number" min="3" max="30" value="20"></label>
+        <label>插線板最多對數<input id="pairs" class="num" type="number" min="0" max="13" value="10"></label>
+        <label>Phase 1 採樣字母數<input id="sample" class="num" type="number" min="50" max="2000" step="50" value="1000"></label>
+      </div>
+      <div class="row">
+        <button id="go">開始破解</button>
+        <button id="stop" class="alt" disabled>停止</button>
+        <button id="demo" class="alt">產生範例密文</button>
+      </div>
+      <div class="err" id="err2" role="alert"></div>
+      <progress id="bar" max="100" value="0" hidden></progress>
+      <div class="status" id="status" aria-live="polite"></div>
+      <div class="status" id="truth"></div>
+      <div id="found" hidden>
+        <div class="result" id="settings"></div>
+        <label>解密結果<textarea id="plain" readonly></textarea></label>
+      </div>
+      <p class="note">Phase 1 枚舉轉子順序與起始位置並排序；Phase 2 對前 N 名用英文 quadgram 分數爬山，逐對加入插線板。作業原版在 Phase 1 就用 quadgram，插線一多，正確的轉子設定容易被淘汰；改良版改用重合指數（IoC），對缺少的插線板較不敏感。插線對數越多、密文越短，越容易失敗。語言模型來自 NLTK Gutenberg 公版書語料。選 5 顆轉子時搜尋量是 3 顆的 10 倍。</p>
+    </div>
+  </section>
+
+  <footer><span>© 2026 Bo-Wei Lai</span><a href="https://s9988766-creator.github.io/" target="_top">bowei.lai</a></footer>
+</div>
+
+<script src="enigma.js"></script>
+<script src="quad.js"></script>
+<script>
+(function () {
+  var E = EnigmaCore();
+  function $(id) { return document.getElementById(id); }
+  function fill(id, names, value) {
+    names.forEach(function (n) { $(id).add(new Option(n, n)); });
+    $(id).value = value;
+  }
+  var names = Object.keys(E.ROTORS);
+  fill('rl', names, 'II'); fill('rm', names, 'III'); fill('rr', names, 'I');
+  fill('ref', Object.keys(E.REFLECTORS), 'B'); fill('cref', Object.keys(E.REFLECTORS), 'B');
+  names.forEach(function (n, i) {
+    var l = document.createElement('label'), c = document.createElement('input');
+    c.type = 'checkbox'; c.value = n; c.checked = i < 3;
+    l.append(c, n); $('pool').append(l);
+  });
+
+  function triple(id, what) {
+    var v = $(id).value.toUpperCase();
+    if (!/^[A-Z]{3}$/.test(v)) throw new Error(what + '必須是 3 個字母');
+    return E.codes(v);
+  }
+
+  /* ---------- encipher ---------- */
+  var STAGES = ['鍵盤', '插線板', '右轉子', '中轉子', '左轉子', '反射器', '左轉子', '中轉子', '右轉子', '燈泡'];
+  function update() {
+    $('err1').textContent = '';
+    try {
+      var rotors = [$('rl').value, $('rm').value, $('rr').value];
+      if (new Set(rotors).size < 3) throw new Error('三顆轉子必須互不相同');
+      var cfg = { rotors: rotors, reflector: $('ref').value, rings: triple('rings', 'Ring 設定'),
+                  positions: triple('pos', '起始位置'), plug: E.plugMap($('plug').value) };
+      var text = $('in').value.toUpperCase(), input = E.codes(E.letters(text));
+      var trace = {}, out = E.run(input, cfg, [], trace), i = 0;
+      $('out').value = text.replace(/[A-Z]/g, function () { return E.ABC[out[i++]]; });
+      trace.positions.forEach(function (p, k) { $('w' + k).textContent = E.ABC[p]; });
+      $('path').replaceChildren.apply($('path'), (trace.path || []).map(function (v, k) {
+        var li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
+        b.textContent = E.ABC[v]; s.textContent = STAGES[k]; li.append(b, s); return li;
+      }));
+    } catch (e) {
+      $('err1').textContent = e.message; $('out').value = ''; $('path').replaceChildren();
+    }
+  }
+  ['rl', 'rm', 'rr', 'ref', 'rings', 'pos', 'plug', 'in'].forEach(function (id) { $(id).addEventListener('input', update); });
+  $('swap').onclick = function () { if ($('out').value) { $('in').value = $('out').value; update(); } };
+
+  /* ---------- built-in text and sample ciphertext ---------- */
+  var SAMPLE = 'Every morning the station clerk opened the small wooden office beside the harbour and sorted the messages that had arrived during the night. Most of them were ordinary reports about the weather, the price of coal, or the late arrival of a cargo ship from the north. A few were written in groups of letters that made no sense to anyone who did not own the right machine and the right settings. The clerk never tried to read those. He placed them in a green folder, locked the drawer, and waited for the officer who came at nine. Years later he said that the strangest part of the work was knowing that something important might be sitting in front of him while looking exactly like noise. Language leaves traces even when it is hidden, because some letters like to stand together and others almost never do. A patient reader with enough text can use those habits to find the way back. When the harbour office finally closed, the clerk kept one habit from those mornings. Whenever a page looked completely random, he counted the letters before giving up on it. A short note told him almost nothing, but a long report always carried some pattern that careful counting could bring into the light.';
+  var DEMOS = [
+    { rotors: ['II', 'III', 'I'], pos: 'QEV', plug: 'AT BS DE FG HI' },
+    { rotors: ['III', 'I', 'II'], pos: 'KDO', plug: 'AN CR EV LP' },
+    { rotors: ['I', 'III', 'II'], pos: 'BLA', plug: 'BQ CM ET IS KW' }
+  ];
+  var demoIndex = 0, answer = null;
+  function setAnswer(label, rotors, pos, plug, ciphertext) {
+    answer = { rotors: rotors.join(' '), pos: pos, text: E.letters(ciphertext) };
+    $('truth').textContent = label + '：' + rotors.join(' ') + ' ｜ 位置 ' + pos + ' ｜ 插線板 ' + (plug || '（無）');
+  }
+  $('in').value = SAMPLE;
+  update();
+
+  $('demo').onclick = function () {
+    var d = DEMOS[demoIndex++ % DEMOS.length], input = E.codes(E.letters(SAMPLE));
+    var out = E.run(input, { rotors: d.rotors, reflector: 'B', rings: [0, 0, 0], positions: E.codes(d.pos), plug: E.plugMap(d.plug) }, []);
+    $('ct').value = out.map(function (v) { return E.ABC[v]; }).join('');
+    $('cref').value = 'B'; $('crings').value = 'AAA'; $('found').hidden = true; $('status').textContent = '';
+    setAnswer('範例的真實設定（破解程式看不到）', d.rotors, d.pos, d.plug, $('ct').value);
+    warnShort();
+  };
+
+  $('tocrack').onclick = function () {
+    if (!$('out').value) return;
+    var rotors = [$('rl').value, $('rm').value, $('rr').value];
+    $('ct').value = $('out').value; $('cref').value = $('ref').value; $('crings').value = $('rings').value.toUpperCase();
+    $('pool').querySelectorAll('input').forEach(function (c) { if (rotors.indexOf(c.value) >= 0) c.checked = true; });
+    $('found').hidden = true; $('status').textContent = '';
+    setAnswer('你剛才用的設定（破解程式看不到）', rotors, $('pos').value.toUpperCase(), $('plug').value.toUpperCase().trim(), $('out').value);
+    warnShort(); $('s2').scrollIntoView();
+  };
+  function warnShort() {
+    var n = E.letters($('ct').value).length;
+    $('short').textContent = n && n < 500 ? '目前密文只有 ' + n + ' 個字母，插線對數多時容易失敗。建議 500 個字母以上。' : '';
+  }
+  $('ct').addEventListener('input', warnShort);
+  $('metric').onchange = function () {
+    var original = this.value === 'quad';
+    $('sample').value = original ? 300 : 1000; $('pairs').value = original ? 8 : 10;
+  };
+
+  /* ---------- attack, in a worker so the page stays responsive ---------- */
+  var worker = null;
+  var source = 'var core=(' + EnigmaCore.toString() + ')();onmessage=function(e){core.loadModel(e.data.quad);' +
+    'var best=core.crack(e.data.text,e.data.opt,function(p){postMessage({progress:p})});postMessage({done:best})};';
+  var url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+  function finish() {
+    if (worker) worker.terminate();
+    worker = null; $('go').disabled = false; $('stop').disabled = true; $('bar').hidden = true;
+  }
+  $('stop').onclick = function () { finish(); $('status').textContent = '已停止。'; };
+  $('go').onclick = function () {
+    $('err2').textContent = ''; $('found').hidden = true;
+    var opt, text = $('ct').value;
+    try {
+      var pool = Array.from($('pool').querySelectorAll('input:checked'), function (c) { return c.value; });
+      if (pool.length < 3) throw new Error('至少要選 3 顆轉子');
+      if (E.letters(text).length < 50) throw new Error('密文太短（至少 50 個字母）');
+      function num(id) { var el = $(id), v = Math.round(Number(el.value)); v = Math.min(Number(el.max), Math.max(Number(el.min), v || Number(el.min))); el.value = v; return v; }
+      opt = { pool: pool, reflector: $('cref').value, rings: triple('crings', 'Ring '), topN: num('topn'), maxPairs: num('pairs'), sample: num('sample'), metric: $('metric').value };
+    } catch (e) { $('err2').textContent = e.message; return; }
+    var t0 = performance.now();
+    $('go').disabled = true; $('stop').disabled = false; $('bar').hidden = false; $('bar').value = 0;
+    $('status').textContent = '載入語言模型…';
+    worker = new Worker(url);
+    worker.onerror = function (e) { finish(); $('err2').textContent = '破解失敗：' + e.message; };
+    worker.onmessage = function (e) {
+      var p = e.data.progress;
+      if (p) {
+        $('bar').value = (p.phase === 1 ? 0 : 50) + 50 * p.done / p.total;
+        $('status').textContent = p.phase === 1
+          ? 'Phase 1：轉子順序 ' + p.done + '/' + p.total + '，目前最佳 ' + p.lead.rotors.join(' ') + ' ' + p.lead.positions.map(function (v) { return E.ABC[v]; }).join('')
+          : 'Phase 2：插線板爬山 ' + p.done + '/' + p.total;
+        return;
+      }
+      var b = e.data.done, position = b.positions.map(function (v) { return E.ABC[v]; }).join('');
+      finish();
+      var verdict = '分數最高的設定如下，請看解密結果是否像英文。';
+      if (answer && answer.text === E.letters(text)) verdict = b.rotors.join(' ') === answer.rotors && position === answer.pos
+        ? '轉子與起始位置和真實設定一致。' : '和真實設定不一致，這次破解失敗。';
+      $('status').textContent = '完成，耗時 ' + ((performance.now() - t0) / 1000).toFixed(1) + ' 秒。' + verdict;
+      $('settings').textContent = '轉子 ' + b.rotors.join(' – ') + ' ｜ 起始位置 ' + position + ' ｜ 插線板 ' + (b.plugboard || '（無）') + ' ｜ quadgram 分數 ' + b.score.toFixed(1);
+      $('plain').value = b.plaintext; $('found').hidden = false;
+    };
+    worker.postMessage({ text: text, opt: opt, quad: self.QUAD });
+  };
+})();
+</script>
+</body>
+</html>

@@ -6,6 +6,8 @@
 
 國立陽明交通大學 科技管理研究所 · 機器學習演算法與應用 作業五（個人作業）<br>指導老師：李昕潔（Shin-Jye Lee）· 2026 年 2 月 – 6 月
 
+**[線上互動版](https://s9988766-creator.github.io/CourseProject-enigma/)**（瀏覽器直接加解密與破解）
+
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1HQZCQDjtv5g_ldaUZQ0z-Zz_UIl_UQJc?usp=sharing)
 [![Corpus](https://img.shields.io/badge/Corpus-NLTK%20Gutenberg-6f42c1.svg)](https://www.nltk.org/nltk_data/)
 
@@ -53,7 +55,7 @@
 | Phase 1 | 枚舉轉子順序與起始位置（3 顆轉子時共 6 × 26³ = 105,456 組），不接插線板，以前 300 個字母的 quadgram 分數排序，保留前 20 名 |
 | Phase 2 | 對每個候選用整段密文做爬山：每輪加入分數提升最多的一對字母，再移除拿掉後分數更高的舊配對，最多 8 對 |
 
-早期版本（v1）使用 trigram、小型內嵌語料，並以 IoC 與 chi-squared 先做粗篩；現在的版本（v3）改用 quadgram、較大的語料，並在 Phase 1 直接以 quadgram 評分，避免正確設定在粗篩時被淘汰。
+早期版本（v1）使用 trigram、小型內嵌語料，並以 IoC 與 chi-squared 先做粗篩；繳交的版本（v3）改用 quadgram、較大的語料，並在 Phase 1 直接以 quadgram 評分。這個 Phase 1 的選擇在有插線板時並不理想，見下方「後續改進」。
 
 ## 結果
 
@@ -71,6 +73,27 @@
 - 插線板配對是對稱且與順序無關的，所以測試 1 找回的設定與真值等價。
 - 測試 2 在轉子順序就錯了。推測原因是 Phase 1 評分時沒有插線板，對數越多，正確轉子設定的分數越低，越容易排不進前 20 名。本作業沒有另外實驗驗證這一點。
 
+## 後續改進：Phase 1 改用重合指數（IoC）
+
+製作互動版時發現，作業版本在 Phase 1 不接插線板就用 quadgram 評分，正確的轉子設定很容易排不進前 20 名。改用**重合指數**排序（Phase 2 仍用 quadgram 爬山、最多 10 對、Phase 1 使用最多 1000 字母）後：
+
+| 插線對數（961 字母） | quadgram Phase 1（前 300 字母，最多 8 對） | IoC Phase 1 |
+|---|---|---|
+| 5 | 7/10 | 10/10 |
+| 7 | 1/10 | 10/10 |
+
+IoC 版本在不同密文長度下的成功次數：
+
+| 插線對數 | 150 字母 | 300 | 500 | 961 |
+|---|---|---|---|---|
+| 3 | 10/10 | 10/10 | 10/10 | 10/10 |
+| 5 | 7/10 | 10/10 | 10/10 | 10/10 |
+| 7 | 0/10 | 6/10 | 7/10 | 10/10 |
+
+961 字母、10 對插線時只有 1/10。條件：轉子池 I、II、III，反射器 B，ring `AAA`，隨機的轉子順序、起始位置與插線；明文是一段語料以外的英文；成功定義為明文字母正確率超過 95%。每格僅 10 次、只用一段明文，數字應視為趨勢。
+
+兩組比較同時改變了評分方式、採樣長度與插線對數上限，沒有逐一拆開；也沒有測試 v1 的 IoC 加 chi-squared 組合。上面「結果」與「限制」描述的是作業繳交版本。
+
 ## 限制
 
 - **只有兩次測試**，不能估計成功率，也不能斷定插線對數的臨界值。
@@ -84,7 +107,10 @@
 ```
 CourseProject-enigma/
 ├── README.md
-├── HW5_Enigma.ipynb    # 模擬器、互動加解密介面、破解流程
+├── HW5_Enigma.ipynb    # 作業繳交版：模擬器、互動加解密介面、破解流程
+├── index.html          # 線上互動版介面
+├── enigma.js           # 模擬器與破解（JavaScript 移植，含 IoC 選項）
+├── quad.js             # 由 Gutenberg 語料算出的 quadgram 次數
 └── test_cracker.py     # 重現上面兩次測試
 ```
 
